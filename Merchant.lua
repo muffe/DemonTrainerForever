@@ -25,20 +25,8 @@ local function scanMerchant()
     return next(slots) ~= nil
 end
 
--- The highest rank of each ability up to the player's level, if the demon still needs it.
--- Lower ranks are skipped because the pet learns the higher rank directly.
 local function toBuy()
-    local level = ns:PlayerLevel()
-    local best = {}
-    for _, abilities in pairs(ns.chains) do
-        for _, chain in pairs(abilities) do
-            local top
-            for _, entry in ipairs(chain) do
-                if entry.level <= level then top = entry end
-            end
-            if top then best[top] = true end
-        end
-    end
+    local best = ns:HighestRanks(ns:PlayerLevel())
     local list = {}
     for _, entry in ipairs(ns.grimoires) do
         if best[entry] and slots[entry.itemId] and not ns.db.hidden[entry.family] and ns:Status(entry) == "open" then

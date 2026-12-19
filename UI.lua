@@ -21,6 +21,7 @@ end
 -- Sections: available now, one per upcoming level, learned.
 local function buildSections()
     local level = ns:PlayerLevel()
+    local best = ns:HighestRanks(level)
     local now = { key = "now", title = L.NOW, color = T.accent, items = {} }
     local learned = { key = "learned", title = L.LEARNED, color = T.muted, items = {} }
     local sections, byLevel = {}, {}
@@ -30,9 +31,9 @@ local function buildSections()
             local section
             if status == "learned" then
                 section = learned
-            elseif entry.level <= level then
+            elseif best[entry] then
                 section = now
-            else
+            elseif entry.level > level then
                 section = byLevel[entry.level]
                 if not section then
                     section = {
@@ -46,7 +47,7 @@ local function buildSections()
                     table.insert(sections, section)
                 end
             end
-            table.insert(section.items, { entry = entry, status = status })
+            if section then table.insert(section.items, { entry = entry, status = status }) end
         end
     end
     if #now.items > 0 then table.insert(sections, 1, now) end

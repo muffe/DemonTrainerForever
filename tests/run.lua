@@ -275,4 +275,44 @@ fire("MERCHANT_SHOW"); runTimers()
 merchantItems = { 159 }
 fire("MERCHANT_SHOW"); runTimers()
 assert(not merchantWindow:IsShown() and not merchantClosed)
+
+-- A Voidwalker first used at level 60 can skip every intermediate rank.
+db.hidden = { Imp = true, Succubus = true, Incubus = true, Felhunter = true }
+pet = "Pet-0-1-1-1-1860-0000"
+petSpells, bags = {}, {}
+fire("UNIT_PET", "player"); runTimers()
+level = 60
+fire("PLAYER_LEVEL_UP", level); runTimers()
+for _, entry in ipairs(ns.grimoires) do table.insert(merchantItems, entry.itemId) end
+fire("MERCHANT_SHOW"); runTimers()
+local highest = "Voidwalker:16350 Voidwalker:16356 Voidwalker:16362 Voidwalker:16366"
+assert(shownKeys() == highest, shownKeys())
+assert(printed[#printed]:find("Offen insgesamt: 4 (9g80s0c)", 1, true), printed[#printed])
+tooltipLines = {}
+launcher.OnTooltipShow(fakeTooltip)
+assert(tooltipLines[2] == "Jetzt verfügbar = 4 (9g80s0c)", tooltipLines[2])
+
+local function availableKeys()
+  local keys = {}
+  for _, f in ipairs(frames) do
+    if f._shown and rawget(f, "item") then table.insert(keys, f.item.entry.key) end
+  end
+  table.sort(keys)
+  return table.concat(keys, " ")
+end
+launcher.OnClick()
+assert(availableKeys() == shownKeys(), availableKeys())
+
+-- Buying the highest Torment rank must never bring back a lower one.
+bags[16350] = 1
+fire("BAG_UPDATE_DELAYED"); runTimers()
+assert(shownKeys() == "Voidwalker:16356 Voidwalker:16362 Voidwalker:16366", shownKeys())
+assert(availableKeys() == highest, availableKeys())
+local count, cost = ns:OpenSummary(level)
+assert(count == 3 and cost == 72000)
+bags[16350] = nil
+petSpells[11775] = true
+fire("PET_BAR_UPDATE"); runTimers()
+assert(availableKeys() == shownKeys(), availableKeys())
+assert(headerShown("GELERNT"))
 print("OK")

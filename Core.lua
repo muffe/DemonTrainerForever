@@ -89,11 +89,26 @@ function ns:Status(entry)
     return "open"
 end
 
+-- Select ranks before checking bags or learned spells so lower ranks never reappear.
+function ns:HighestRanks(level)
+    local best = {}
+    for _, abilities in pairs(ns.chains) do
+        for _, chain in pairs(abilities) do
+            local top
+            for _, entry in ipairs(chain) do
+                if entry.level <= level then top = entry end
+            end
+            if top then best[top] = true end
+        end
+    end
+    return best
+end
+
 -- Open grimoires up to the given level that still require a trainer visit.
 function ns:OpenSummary(level)
     local count, cost = 0, 0
-    for _, entry in ipairs(ns.grimoires) do
-        if entry.level <= level and not self.db.hidden[entry.family] and self:Status(entry) == "open" then
+    for entry in pairs(self:HighestRanks(level)) do
+        if not self.db.hidden[entry.family] and self:Status(entry) == "open" then
             count = count + 1
             cost = cost + entry.cost
         end
